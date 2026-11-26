@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#13a9bf">
 <title>Camera & Switch Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Distressed&family=DotGothic16&family=EB+Garamond:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--teal:#13a9bf;--lb:#a8d8f0;--sky:#6fd8fb}
 *{box-sizing:border-box}
@@ -48,6 +50,22 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:#fff;
 nav button{flex:1;padding:8px 2px;font-size:13px;border-radius:0}
 nav button.on{background:var(--teal)}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:10px 18px;border-radius:20px;display:none;z-index:9}
+
+.home .hb{background:var(--teal);padding-bottom:28px}
+.home .hb .in{background:#fff;border-radius:0 0 50% 50%;padding:30px 8px 28px;text-align:center}
+.home .hb h1{margin:0;font:400 30px "Rubik Distressed",Impact,sans-serif;line-height:1.5}
+.home .hb h1 span{background:#444;color:#fff;padding:0 6px;margin:0 2px}
+.home .hb h2{margin:6px 0 0;font:400 25px "Rubik Distressed",Impact,sans-serif;color:#444}
+.home .hb .cam{font-size:56px;margin-top:6px}
+.home .wel{border-radius:44px;padding:18px 10px;margin-top:14px}
+.home .wel .t{font-size:26px;font-weight:600;font-family:system-ui,sans-serif}
+.home .wel .s{font:400 30px "DotGothic16",monospace;color:#22e022;letter-spacing:3px;margin:2px 0}
+.home .wel .a{font-size:22px;font-family:system-ui,sans-serif}
+.home .tl{margin:12px 9%;border-radius:40px;padding:14px 22px}
+.home .g2 .c{border-radius:36px;min-height:128px;padding:12px 16px}
+.home .tl .lb,.home .g2 .lb{font:500 26px/1.1 "EB Garamond","Palatino Linotype",Georgia,serif;color:#a8d8f0}
+.home .n{font:700 34px "EB Garamond",Georgia,serif;margin-top:6px}
+.home .msg{border-radius:4px;font:700 17px/1.2 system-ui,sans-serif;letter-spacing:-.4px;min-height:110px;padding:12px 14px}
 .inp{padding:0 12px}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
@@ -85,11 +103,11 @@ function vHome(){const R=S.recs;let sw=0,cam=0;R.forEach(r=>{if(!r.noSwitch)sw++
  const wd=new Set(R.map(r=>r.site)).size;
  const today=new Date().toDateString();
  const tl=R.filter(r=>r.at&&new Date(r.at).toDateString()===today).sort((a,b)=>b.at-a.at).slice(0,8);
- return `${banner()}
- <div class="c wel pill"><div class="t">Welcome, ${S.admin?"Admin":"Member"}</div><div class="s">site overview</div><div>All locations in one place</div></div>
- <div class="c pill"><div class="lb">Total sites</div><div class="n">${SITES.length}</div></div>
+ return `<div class="home"><div class="hb"><div class="in"><h1><span>CAMARA</span> <span>&</span> <span>SWITCH</span></h1><h2>Network Management System</h2><div class="cam">📸</div></div></div>
+ <div class="c wel"><div class="t">Welcome, ${S.admin?"Admin":"Member"}</div><div class="s">site overview</div><div class="a">All locations in one place</div></div>
+ <div class="c tl"><div class="lb">Total sites</div><div class="n">${SITES.length}</div></div>
  <div class="g2">${box(cam,"Total Camaras")}${box(sw,"Total switches")}${box(wd,"Total sites with data")}${box(noSw,"Total No Switches")}${box(oeb,"Total OEB")}${box(ieb,"Total IEB")}</div>
- <div class="c msg"><b>Today's work details</b>${tl.length?tl.map(r=>`<p>${tm(r.at)}<br><span class="lb">${h(r.locType)}-${h(r.locNumber)} · ${h(r.site)} · ${r.noSwitch?"NO SWITCH":h(r.switchName)}<br>by ${h(r.by||"")}</span></p>`).join(""):'<p class="m">No work recorded today.</p>'}</div>`}
+ <div class="c msg"><b>Today's work details</b>${tl.length?tl.map(r=>`<p>${tm(r.at)}<br><span class="lb">${h(r.locType)}-${h(r.locNumber)} · ${h(r.site)} · ${r.noSwitch?"NO SWITCH":h(r.switchName)}<br>by ${h(r.by||"")}</span></p>`).join(""):'<p class="m">No work recorded today.</p>'}</div></div>`}
 
 function listSites(){return SITES.filter(s=>s.toLowerCase().includes(S.q.toLowerCase())).map(siteCard).join("")||'<p class="inp">No site found.</p>'}
 function vSites(){return `<div class="bar" style="font-size:20px">💼 Sites</div><div class="inp"><input id="qs" placeholder="Search sites" value="${h(S.q)}"></div><div id="list">${listSites()}</div>`}
