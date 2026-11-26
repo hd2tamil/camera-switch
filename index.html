@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Camera & Switch Management</title>
+<style>
+:root{--bg:#000;--c1:#1c1c1e;--c2:#2c2c2e;--t:#fff;--m:#8e8e93;--a:#0a84ff;--r:#ff453a;--g:#30d158}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px}
+header .row{flex:0 0 auto!important}
+h1{font-size:16px;margin:0;min-width:0}h2{font-size:13px;color:var(--m);text-transform:uppercase;letter-spacing:.06em;margin:20px 16px 8px}
+main{padding:0 16px;max-width:640px;margin:0 auto}
+.card{background:var(--c1);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .card{margin:0}
+.n{font-size:28px;font-weight:700}.n.a{color:var(--a)}.n.r{color:var(--r)}small,.m{color:var(--m);font-size:13px}
+.site,.rh{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+.chev{color:var(--m);font-size:22px}
+input,select,textarea{width:100%;background:var(--c2);color:var(--t);border:1px solid transparent;border-radius:12px;padding:12px;font:inherit;margin:4px 0 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--a)}
+label{font-size:13px;color:var(--m)}
+button{background:var(--a);color:#fff;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:var(--c2)}button.d{background:var(--r)}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.s{flex:0 0 auto}
+.cam{display:grid;grid-template-columns:2fr 1fr 1.2fr auto;gap:6px;align-items:center}.cam input,.cam select{margin:0 0 6px;padding:10px 8px}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#111;border-top:1px solid var(--c2);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;color:var(--m);border-radius:0;padding:12px 0;font-size:12px}.tabs button.on{color:var(--a)}
+.badge{background:var(--c2);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--m)}.badge.a{background:var(--a);color:#fff}
+.tbl{width:100%;border-collapse:collapse;margin:8px 0}.tbl td,.tbl th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--c2);font-size:14px}
+.err{background:#3a1512;color:#ff9a92;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.ok{color:var(--g)}.bad{color:var(--r)}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--c2);padding:10px 16px;border-radius:20px;display:none}
+.login{max-width:380px;margin:12vh auto;padding:0 16px}
+</style></head><body>
+<div id="app"></div><div id="toast"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,onSnapshot,doc,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyCqsMOkeEDrwEkMwIO3WDbdvKzKy2Ckc_Q",authDomain:"camera-switch-nms.firebaseapp.com",projectId:"camera-switch-nms",appId:"1:38641154696:web:0e64b2ed792f0983e33d3d"};
+/* Admin email(s). Must match firestore.rules. The SERVER enforces the real rules. */
+const ADMIN_EMAILS=["asra958156@gmail.com"];
+
+const SITES=["Fadhili Substation","Ghunan Substation","ECC Ghunan Substation","Ras Al Quariya Substation","Salwa Substation","HQ","Silla","LZA Qatar","Kuwait","Bahrain"];
+/* No site data in this file. Import asks for it. */
+let SEED=[];
+
+const $=s=>document.querySelector(s);
+const h=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const mkId=d=>d.noSwitch?`${slug(d.site)}__nosw-${d.locType}${slug(d.locNumber)}`:`${slug(d.site)}__${slug(d.switchName)}`;
+const isSub=s=>/Substation/.test(s);
+let S={user:null,admin:false,recs:[],tab:"home",q:"",site:"",open:{},form:null,err:"",denied:false,ready:false};
+const ok=firebaseConfig.apiKey!=="PASTE";
+let auth,db,unsub;
+if(ok){const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
+ onAuthStateChanged(auth,u=>{S.user=u;S.admin=!!u&&ADMIN_EMAILS.map(e=>e.toLowerCase()).includes((u.email||"").toLowerCase());S.ready=true;S.denied=false;unsub&&unsub();
+  if(u)unsub=onSnapshot(collection(db,"switches"),s=>{S.recs=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{S.denied=true;render()});
+  else S.recs=[];render()});}
+else S.ready=true;
+
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2500)}
+const camsOf=r=>Object.entries(r.ports||{}).sort((a,b)=>a[0]-b[0]);
+function conflicts(l){const seen={};let n=0;l.forEach(r=>{if(r.noSwitch)return;const k=r.site+"|"+r.switchName.toLowerCase();seen[k]=seen[k]||new Set();Object.keys(r.ports||{}).forEach(p=>{if(seen[k].has(p))n++;seen[k].add(p)})});return n}
+function stats(l){let sw=0,cam=0,off=0;l.forEach(r=>{if(!r.noSwitch)sw++;camsOf(r).forEach(([p,c])=>{cam++;if(c.s==="off")off++})});return{sw,cam,off,conf:conflicts(l)}}
+const box=(n,l,c="")=>`<div class="card"><div class="n ${c}">${n}</div><small>${l}</small></div>`;
+
+function siteCard(n){const l=S.recs.filter(r=>r.site===n),t=stats(l);
+ return `<div class="card site" data-a="goSite" data-v="${h(n)}"><div><b>${h(n)}</b><br><small>${l.length?`${t.sw} switches · ${t.cam} cameras`:"No data yet"}</small></div><span class="chev">›</span></div>`}
+
+function vHome(){const all=stats(S.recs),sub=stats(S.recs.filter(r=>isSub(r.site)));
+ const withData=new Set(S.recs.map(r=>r.site)).size;
+ return `<div class="grid">${box(SITES.length,"Total Sites")}${box(all.sw,"Switches","a")}${box(all.cam,"Cameras","a")}${box(withData,"Sites with Data")}</div>
+ <h2 style="margin-left:0">Substations</h2>
+ <div class="grid">${box(sub.cam,"Cameras","a")}${box(sub.sw,"Switches","a")}${box(sub.conf,"Port Conflicts",sub.conf?"r":"")}${box(sub.off,"Offline Feeds",sub.off?"r":"")}</div>
+ <h2 style="margin-left:0">Sites</h2>${SITES.map(siteCard).join("")}
+ ${S.admin?`<h2 style="margin-left:0">Admin tools</h2><div class="card"><b>Import LZA Qatar Excel</b><br><small>16 switches + 1 "NO SWITCH" entry. Existing records are skipped, nothing is overwritten.</small><br><br><button data-a="import">Import now</button></div>`:""}`}
+
+function vSites(){return `<input id="qs" placeholder="Search sites" value="${h(S.q)}"><div id="list">${listSites()}</div>`}
+function listSites(){return SITES.filter(s=>s.toLowerCase().includes(S.q.toLowerCase())).map(siteCard).join("")||'<p class="m">No site found.</p>'}
+
+function recText(r){return [r.site,r.locType+r.locNumber,r.locType+"-"+r.locNumber,r.switchName,r.switchType,r.mac,r.switchNumber,r.remarks,...camsOf(r).map(([p,c])=>c.c+" "+p)].join(" ").toLowerCase()}
+function vRecords(){return `<input id="qr" placeholder="Search camera, switch, MAC, location…" value="${h(S.q)}">
+ <select id="fs"><option value="">All sites</option>${SITES.map(s=>`<option ${S.site===s?"selected":""}>${h(s)}</option>`).join("")}</select><div id="list">${listRecs()}</div>`}
+function listRecs(){const q=S.q.toLowerCase();
+ const l=S.recs.filter(r=>(!S.site||r.site===S.site)&&(!q||recText(r).includes(q))).sort((a,b)=>a.site.localeCompare(b.site)||(a.locType+a.locNumber).localeCompare(b.locType+b.locNumber)||a.switchName.localeCompare(b.switchName));
+ if(!l.length)return '<p class="m">No records.</p>';
+ return l.map(r=>{const o=S.open[r.id],cs=camsOf(r);
+ return `<div class="card"><div class="rh" data-a="tog" data-v="${h(r.id)}"><div><b>${h(r.locType)}-${h(r.locNumber)}</b> <small>· ${h(r.site)}</small><br><small>${r.noSwitch?"NO SWITCH":h(r.switchName)+(r.switchType?" · "+h(r.switchType):"")}</small></div><span class="badge">${cs.length} cam</span></div>
+ ${o?`<div>${r.noSwitch?'<p class="m">NO SWITCH at this location.</p>':`<p class="m">MAC: ${h(r.mac)||"—"}<br>Switch number: ${h(r.switchNumber)||"—"}<br>Type: ${h(r.switchType)||"—"}</p>`}
+ ${cs.length?`<table class="tbl"><tr><th>Port</th><th>Camera</th><th>Feed</th></tr>${cs.map(([p,c])=>`<tr><td>${h(p)}</td><td>${h(c.c)}</td><td class="${c.s==="off"?"bad":c.s==="on"?"ok":"m"}">${c.s==="off"?"Offline":c.s==="on"?"Online":"—"}</td></tr>`).join("")}</table>`:""}
+ ${r.remarks?`<p class="m">Remarks: ${h(r.remarks)}</p>`:""}
+ ${S.admin?`<div class="row"><button class="g" data-a="edit" data-v="${h(r.id)}">Edit</button><button class="d" data-a="del" data-v="${h(r.id)}">Delete</button></div>`:""}</div>`:""}</div>`}).join("")}
+
+const blank=()=>({id:null,site:"",locType:"OEB",locNumber:"",noSwitch:false,switchName:"",switchType:"",mac:"",switchNumber:"",cams:[{c:"",p:"",s:""}],remarks:"",quick:""});
+function vAdd(){if(!S.admin)return '<div class="card"><b>View only</b><br><small>Only the Admin can add or change records.</small></div>';
+ const f=S.form||(S.form=blank());
+ return `${S.err?`<div class="err">${h(S.err)}</div>`:""}<div class="card"><b>${f.id?"Edit record":"Add record"}</b><br><br>
+ <label>Site</label><select data-f="site"><option value="">Select site</option>${SITES.map(s=>`<option ${f.site===s?"selected":""}>${h(s)}</option>`).join("")}</select>
+ <div class="row"><div><label>Location</label><select data-f="locType"><option ${f.locType==="OEB"?"selected":""}>OEB</option><option ${f.locType==="IEB"?"selected":""}>IEB</option></select></div>
+ <div><label>Location number</label><input data-f="locNumber" value="${h(f.locNumber)}" placeholder="101"></div></div>
+ <label><input type="checkbox" data-f="noSwitch" ${f.noSwitch?"checked":""} style="width:auto;margin-right:8px">NO SWITCH at this location</label><br><br>
+ ${f.noSwitch?"":`<label>Switch name</label><input data-f="switchName" value="${h(f.switchName)}" placeholder="Switch name">
+ <div class="row"><div><label>Switch type</label><input data-f="switchType" value="${h(f.switchType)}" placeholder="e.g. 6 port"></div><div><label>Switch number</label><input data-f="switchNumber" value="${h(f.switchNumber)}"></div></div>
+ <label>MAC address</label><input data-f="mac" value="${h(f.mac)}" placeholder="12 characters">
+ <label>Cameras</label>${f.cams.map((c,i)=>`<div class="cam"><input data-c="c" data-i="${i}" value="${h(c.c)}" placeholder="Camera"><input data-c="p" data-i="${i}" value="${h(c.p)}" placeholder="Port" inputmode="numeric"><select data-c="s" data-i="${i}"><option value="">Feed ?</option><option value="on" ${c.s==="on"?"selected":""}>Online</option><option value="off" ${c.s==="off"?"selected":""}>Offline</option></select><button class="g s" data-a="rmcam" data-v="${i}">✕</button></div>`).join("")}
+ <button class="g" data-a="addcam">+ Camera</button><br><br>
+ <label>Quick add</label><div class="row"><input data-f="quick" value="${h(f.quick)}" placeholder="EDC-111 port 2"><button class="s" data-a="quick">Add</button></div>`}
+ <label>Remarks</label><textarea data-f="remarks" rows="3">${h(f.remarks)}</textarea>
+ <div class="row"><button data-a="save">Save</button>${f.id?'<button class="g" data-a="cancel">Cancel</button>':""}</div></div>`}
+
+function render(){const a=$("#app");
+ if(!ok){a.innerHTML='<div class="login"><div class="err">Setup needed: open index.html and paste your Firebase config (see SETUP.md).</div></div>';return}
+ if(!S.ready){a.innerHTML="";return}
+ if(!S.user){a.innerHTML=`<div class="login"><h1>Camera & Switch Management</h1><p class="m">Network Management System</p><div id="le"></div>
+  <label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><button style="width:100%" data-a="login">Sign in</button></div>`;return}
+ if(S.denied){a.innerHTML=`<div class="login"><div class="err">This account does not have access. Ask the Admin to add your email.</div><button data-a="logout">Sign out</button></div>`;return}
+ const v={home:vHome,sites:vSites,add:vAdd,records:vRecords}[S.tab]();
+ a.innerHTML=`<header><h1>Camera & Switch Management</h1><div class="row" style="flex:0"><span class="badge ${S.admin?"a":""}">${S.admin?"Admin":"Member"}</span><button class="g s" data-a="logout">Sign out</button></div></header><main>${v}</main>
+ <nav class="tabs">${[["home","Home","⌂"],["sites","Sites","▦"],["add","Add","＋"],["records","Records","☰"]].map(([k,l,i])=>`<button class="${S.tab===k?"on":""}" data-a="tab" data-v="${k}">${i}<br>${l}</button>`).join("")}</nav>`}
+
+function addQuick(){const f=S.form,m=f.quick.match(/^\s*(.+?)\s+port\s*[:#-]?\s*(\d+)\s*$/i);
+ if(!m){S.err='Quick add format: EDC-111 port 2';return}
+ S.err="";const row={c:m[1].trim(),p:m[2],s:""},e=f.cams.findIndex(c=>!c.c&&!c.p);e>=0?f.cams[e]=row:f.cams.push(row);f.quick=""}
+
+function validate(f){
+ if(!f.site)return"Please select a site.";
+ if(!f.locNumber.trim())return"Please enter the location number.";
+ const d={site:f.site,locType:f.locType,locNumber:f.locNumber.trim(),noSwitch:f.noSwitch,switchName:f.noSwitch?"":f.switchName.trim(),switchType:f.noSwitch?"":f.switchType.trim(),mac:"",switchNumber:f.noSwitch?"":f.switchNumber.trim(),ports:{},remarks:f.remarks.trim()};
+ if(!f.noSwitch){
+  if(!d.switchName)return"Please enter the switch name.";
+  if(f.mac.trim()){const m=f.mac.replace(/[:.\-\s]/g,"").toUpperCase();if(!/^[0-9A-F]{12}$/.test(m))return"MAC address must have 12 letters/numbers (0-9, A-F).";d.mac=m}
+  for(const c of f.cams){if(!c.c.trim()&&!String(c.p).trim())continue;
+   if(!c.c.trim())return"A camera row is missing the camera name.";
+   if(!/^\d+$/.test(String(c.p).trim())||+c.p<1||+c.p>52)return`Port for ${c.c} must be a number from 1 to 52.`;
+   const p=String(+c.p);if(d.ports[p])return`Port ${p} is already used on this switch by ${d.ports[p].c}.`;
+   d.ports[p]={c:c.c.trim(),s:c.s||""}}
+ }
+ const id=mkId(d);
+ if(S.recs.some(r=>r.id===id&&r.id!==f.id))return f.noSwitch?"This location already has a NO SWITCH record.":"This switch already exists at this site. Edit it in Records instead.";
+ return{d,id}}
+
+async function save(){const f=S.form,r=validate(f);if(typeof r==="string"){S.err=r;return render()}
+ const d={...r.d,by:S.user.email,at:Date.now()};
+ try{const b=writeBatch(db);b.set(doc(db,"switches",r.id),d);if(f.id&&f.id!==r.id)b.delete(doc(db,"switches",f.id));await b.commit();
+  S.form=null;S.err="";S.tab="records";S.site=d.site;S.open={[r.id]:true};toast("Saved")}
+ catch(e){S.err="Server refused the save ("+(e.code||e.message)+")."}render()}
+
+async function importLZ(){
+ const t=prompt("Paste LZA data");if(!t)return;try{SEED=JSON.parse(t)}catch(e){return toast("Wrong data")}
+ let n=0;const b=writeBatch(db);
+ SEED.forEach(([loc,name,type,mac,num,cams])=>{const [lt,ln]=loc.split("-");
+  const d={site:"LZA Qatar",locType:lt,locNumber:ln,noSwitch:!name,switchName:name||"",switchType:type||"",mac:mac||"",switchNumber:num||"",ports:{},remarks:"",by:S.user.email,at:Date.now()};
+  (cams||[]).forEach(([c,p])=>d.ports[p]={c,s:""});
+  const id=mkId(d);if(S.recs.some(r=>r.id===id))return;b.set(doc(db,"switches",id),d);n++});
+ if(!n)return toast("Already imported");
+ try{await b.commit();toast(`Imported ${n} records`)}catch(e){toast("Import refused: "+(e.code||e.message))}}
+
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,v=t.dataset.v,f=S.form;
+ if(a==="login"){try{await signInWithEmailAndPassword(auth,$("#em").value.trim(),$("#pw").value)}catch(x){$("#le").innerHTML='<div class="err">Wrong email or password.</div>'}return}
+ if(a==="logout"){S.form=null;S.tab="home";return signOut(auth)}
+ if(a==="tab"){S.tab=v;S.q="";S.err="";if(v!=="records")S.site="";}
+ else if(a==="goSite"){S.tab="records";S.site=v;S.q=""}
+ else if(a==="tog")S.open[v]=!S.open[v];
+ else if(a==="addcam")f.cams.push({c:"",p:"",s:""});
+ else if(a==="rmcam"){f.cams.splice(+v,1);if(!f.cams.length)f.cams.push({c:"",p:"",s:""})}
+ else if(a==="quick")addQuick();
+ else if(a==="cancel"){S.form=null;S.err="";S.tab="records"}
+ else if(a==="save")return save();
+ else if(a==="import")return importLZ();
+ else if(a==="edit"){const r=S.recs.find(x=>x.id===v);S.form={id:r.id,site:r.site,locType:r.locType,locNumber:r.locNumber,noSwitch:!!r.noSwitch,switchName:r.switchName||"",switchType:r.switchType||"",mac:r.mac||"",switchNumber:r.switchNumber||"",cams:camsOf(r).map(([p,c])=>({c:c.c,p,s:c.s||""})),remarks:r.remarks||"",quick:""};if(!S.form.cams.length)S.form.cams.push({c:"",p:"",s:""});S.tab="add";S.err=""}
+ else if(a==="del"){if(!confirm("Delete this record permanently?"))return;try{const b=writeBatch(db);b.delete(doc(db,"switches",v));await b.commit();toast("Deleted")}catch(x){toast("Server refused: "+(x.code||x.message))}return}
+ render()});
+
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.id==="qs"){S.q=t.value;$("#list").innerHTML=listSites()}
+ else if(t.id==="qr"){S.q=t.value;$("#list").innerHTML=listRecs()}
+ else if(t.dataset.f){S.form[t.dataset.f]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.f==="noSwitch")render()}
+ else if(t.dataset.c)S.form.cams[+t.dataset.i][t.dataset.c]=t.value});
+document.addEventListener("change",e=>{if(e.target.id==="fs"){S.site=e.target.value;$("#list").innerHTML=listRecs()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="pw")$('[data-a="login"]').click();if(e.key==="Enter"&&e.target.dataset.f==="quick"){e.preventDefault();addQuick();render()}});
+render();
+</script></body></html>
