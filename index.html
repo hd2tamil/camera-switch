@@ -67,6 +67,27 @@ nav button.on{background:var(--teal)}
 .home .n{font:700 34px "EB Garamond",Georgia,serif;margin-top:6px}
 .home .msg{border-radius:4px;font:700 17px/1.2 system-ui,sans-serif;letter-spacing:-.4px;min-height:110px;padding:12px 14px}
 .inp{padding:0 12px}
+
+/* ===== Mobile: whole Home page fits on one screen ===== */
+.home{height:calc(100dvh - 62px);display:flex;flex-direction:column;overflow:hidden}
+.home .hb{padding-bottom:10px;flex:0 0 auto}
+.home .hb .in{padding:14px 8px}
+.home .hb h1{font-size:clamp(18px,6vw,26px);line-height:1.4}
+.home .hb h2{font-size:clamp(14px,4.6vw,20px);margin-top:2px}
+.home .hb .cam{font-size:30px;margin-top:0}
+.home .wel{margin:8px 10px 0;padding:8px 10px;border-radius:26px;flex:0 0 auto}
+.home .wel .t{font-size:18px}
+.home .wel .s{font-size:20px;letter-spacing:2px;margin:0}
+.home .wel .a{font-size:14px}
+.home .tl{margin:8px 10px 0;padding:8px 18px;border-radius:26px;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
+.home .tl .lb{font-size:18px}
+.home .tl .n{font-size:28px;margin:0}
+.home .g2{grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 10px 0;flex:0 0 auto}
+.home .g2 .c{margin:0;min-height:0;padding:8px 10px;border-radius:22px}
+.home .g2 .lb{font-size:15px}
+.home .g2 .n{font-size:26px;margin-top:2px}
+.home .msg{margin:8px 10px 0;flex:1;min-height:0;overflow-y:auto;font-size:13px;padding:8px 12px}
+.home .msg p{margin:4px 0}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
 <script type="module">
