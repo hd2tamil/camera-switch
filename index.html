@@ -181,10 +181,14 @@ function vAdd(){if(!S.admin)return '<div class="c"><b>View only</b><br><small>On
 
 function vProfile(){return `<div class="bar" style="font-size:20px">👤 Profile</div><div class="c"><div class="lb">Email</div><b>${h(S.user.email)}</b><br><br><div class="lb">Role</div><b>${S.admin?"Admin (full access)":"Member (view only)"}</b></div><div class="form"><button class="w100" data-a="logout">Sign out</button></div>`}
 
+let lastTab="home",popping=false;
+history.replaceState({tab:"home",site:""},"");
+window.addEventListener("popstate",e=>{const st=e.state||{tab:"home",site:""};popping=true;S.tab=st.tab||"home";S.site=st.site||"";S.q="";S.err="";if(S.tab!=="add")S.form=null;render();popping=false});
 function render(){const a=$("#app");
  if(!S.ready){a.innerHTML="";return}
  if(!S.user){a.innerHTML=`${banner()}<div class="login"><div id="le"></div><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><br><br><button class="w100" data-a="login">Sign in</button></div>`;return}
  if(S.denied){a.innerHTML=`<div class="login"><div class="err">This account does not have access. Ask the Admin to add your email.</div><button data-a="logout">Sign out</button></div>`;return}
+ if(S.tab!==lastTab){if(!popping)history.pushState({tab:S.tab,site:S.site},"");lastTab=S.tab}
  const v={home:vHome,sites:vSites,add:vAdd,records:vRecords,profile:vProfile}[S.tab]();
  a.innerHTML=`<main>${v}</main><nav>${[["home","Home","home"],["sites","Site","map-pin"],["add","Add","plus"],["records","Report","file-text"],["profile","Profile","user"]].map(([k,l,i])=>`<button class="${S.tab===k?"on":""}" data-a="tab" data-v="${k}"><i class="ti ti-${i}"></i><span>${l}</span></button>`).join("")}</nav>`}
 
