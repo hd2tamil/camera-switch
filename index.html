@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#13a9bf">
+<meta name="theme-color" content="#1c1b3a">
 <title>Camera & Switch Management</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik+Distressed&family=DotGothic16&family=EB+Garamond:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--teal:#13a9bf;--lb:#a8d8f0;--sky:#6fd8fb}
 *{box-sizing:border-box}
@@ -68,26 +69,41 @@ nav button.on{background:var(--teal)}
 .home .msg{border-radius:4px;font:700 17px/1.2 system-ui,sans-serif;letter-spacing:-.4px;min-height:110px;padding:12px 14px}
 .inp{padding:0 12px}
 
-/* ===== Mobile: whole Home page fits on one screen ===== */
-.home{height:calc(100dvh - 62px);display:flex;flex-direction:column;overflow:hidden}
-.home .hb{padding-bottom:10px;flex:0 0 auto}
-.home .hb .in{padding:14px 8px}
-.home .hb h1{font-size:clamp(18px,6vw,26px);line-height:1.4}
-.home .hb h2{font-size:clamp(14px,4.6vw,20px);margin-top:2px}
-.home .hb .cam{font-size:30px;margin-top:0}
-.home .wel{margin:8px 10px 0;padding:8px 10px;border-radius:26px;flex:0 0 auto}
-.home .wel .t{font-size:18px}
-.home .wel .s{font-size:20px;letter-spacing:2px;margin:0}
-.home .wel .a{font-size:14px}
-.home .tl{margin:8px 10px 0;padding:8px 18px;border-radius:26px;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
-.home .tl .lb{font-size:18px}
-.home .tl .n{font-size:28px;margin:0}
-.home .g2{grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 10px 0;flex:0 0 auto}
-.home .g2 .c{margin:0;min-height:0;padding:8px 10px;border-radius:22px}
-.home .g2 .lb{font-size:15px}
-.home .g2 .n{font-size:26px;margin-top:2px}
-.home .msg{margin:8px 10px 0;flex:1;min-height:0;overflow-y:auto;font-size:13px;padding:8px 12px}
-.home .msg p{margin:4px 0}
+/* ===== App launcher theme (dark indigo) ===== */
+body{background:#1c1b3a;color:#fff;font:16px Inter,system-ui,sans-serif;padding-bottom:84px}
+.ban{background:#1c1b3a}.ban .in{background:transparent;padding:34px 10px 14px}
+.ban h1{color:#fff;font:700 22px Inter,system-ui}.ban h2{color:#a5a3d6;font:500 14px Inter,system-ui}
+.c{background:#2a2950;color:#fff;border-radius:18px;border:0}
+.c small,.c .lb,.m{color:#c5c4ec}.c .n{color:#fff}
+.bar{background:#7c6cff;color:#fff;font:600 18px Inter,system-ui;border-radius:16px;margin:10px 12px;padding:12px 16px}
+label{color:#d0cff0}
+input,select,textarea{background:#2a2950;color:#fff;border:1px solid #3d3b72;border-radius:12px;font-family:inherit}
+::placeholder{color:#8a88c0}
+select option{background:#2a2950;color:#fff}
+button{background:#7c6cff;color:#fff;border-radius:12px;font-family:inherit}
+button.b{background:#2dd4bf;color:#0f1030}button.r{background:#e5484d}
+td,th{border-bottom:1px solid #3d3b72}th{color:#a5a3d6}
+.badge{background:#fbbf24;color:#1c1b3a}
+.ok{color:#2dd4bf}.bad{color:#ff7a7a}
+.err{background:#4a1f2f;color:#ffb3c0}
+nav{left:10px;right:10px;bottom:10px;border-radius:22px;background:#2a2950;border:1px solid #3d3b72;padding:5px}
+nav button{background:transparent;color:#8f8dc8;border-radius:16px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px}
+nav button i{font-size:20px}
+nav button.on{background:#7c6cff;color:#fff}
+#toast{background:#fff;color:#1c1b3a}
+
+.lh{height:calc(100dvh - 80px);display:flex;flex-direction:column;overflow:hidden}
+.lt{display:flex;align-items:center;gap:10px;padding:18px 16px 8px;font-size:16px;font-weight:500}
+.lt small{display:block;font-size:12px;font-weight:400;color:#a5a3d6}
+.av{width:38px;height:38px;border-radius:50%;background:#7c6cff;display:flex;align-items:center;justify-content:center;font-weight:600}
+.lg{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 6px;padding:16px 14px 6px}
+.tile{text-align:center;position:relative;cursor:pointer;color:#d0cff0;font-size:12px}
+.ib{width:min(64px,18vw);aspect-ratio:1;margin:0 auto;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px}
+.tile.d .ib{border:1.5px dashed #6a68a8}
+.cnt{position:absolute;top:-8px;left:calc(50% + 14px);background:#fff;color:#1c1b3a;font-size:12px;font-weight:600;min-width:22px;border-radius:11px;padding:1px 6px}
+.tn{display:block;margin-top:6px}
+.lw{margin:auto 14px 10px;background:#2a2950;border-radius:16px;padding:10px 12px;font-size:12px;color:#c5c4ec;overflow:hidden}
+.lw b{color:#fff;font-weight:600}
 </style></head><body>
 <div id="app"></div><div id="toast"></div>
 <script type="module">
@@ -120,15 +136,13 @@ function siteCard(n){const l=S.recs.filter(r=>r.site===n);let cam=0,sw=0;l.forEa
  return `<div class="c site" data-a="goSite" data-v="${h(n)}"><div><b>${h(n)}</b><br><small>${l.length?`${sw} switches · ${cam} cameras`:"No data yet"}</small></div><span class="chev">›</span></div>`}
 
 function vHome(){const R=S.recs;let sw=0,cam=0;R.forEach(r=>{if(!r.noSwitch)sw++;cam+=camsOf(r).length});
- const noSw=R.filter(r=>r.noSwitch).length,oeb=R.filter(r=>r.locType==="OEB").length,ieb=R.filter(r=>r.locType==="IEB").length;
- const wd=new Set(R.map(r=>r.site)).size;
+ const noSw=R.filter(r=>r.noSwitch).length,oeb=R.filter(r=>r.locType==="OEB").length,ieb=R.filter(r=>r.locType==="IEB").length,wd=new Set(R.map(r=>r.site)).size;
+ const T=[["#7c6cff","camera","Cameras",cam,"records"],["#ff8a5c","router","Switches",sw,"records"],["#2dd4bf","map-pin","Sites",SITES.length,"sites"],["#f472b6","database","With data",wd,"sites"],["#64748b","ban","No switch",noSw,"records"],["#fbbf24","sun","OEB",oeb,"records"],["#60a5fa","building","IEB",ieb,"records"],["","plus","Add","","add"],["","file-text","Report","","records"]];
  const today=new Date().toDateString();
- const tl=R.filter(r=>r.at&&new Date(r.at).toDateString()===today).sort((a,b)=>b.at-a.at).slice(0,8);
- return `<div class="home"><div class="hb"><div class="in"><h1><span>CAMARA</span> <span>&</span> <span>SWITCH</span></h1><h2>Network Management System</h2><div class="cam">📸</div></div></div>
- <div class="c wel"><div class="t">Welcome, ${S.admin?"Admin":"Member"}</div><div class="s">site overview</div><div class="a">All locations in one place</div></div>
- <div class="c tl"><div class="lb">Total sites</div><div class="n">${SITES.length}</div></div>
- <div class="g2">${box(cam,"Total Camaras")}${box(sw,"Total switches")}${box(wd,"Total sites with data")}${box(noSw,"Total No Switches")}${box(oeb,"Total OEB")}${box(ieb,"Total IEB")}</div>
- <div class="c msg"><b>Today's work details</b>${tl.length?tl.map(r=>`<p>${tm(r.at)}<br><span class="lb">${h(r.locType)}-${h(r.locNumber)} · ${h(r.site)} · ${r.noSwitch?"NO SWITCH":h(r.switchName)}<br>by ${h(r.by||"")}</span></p>`).join(""):'<p class="m">No work recorded today.</p>'}</div></div>`}
+ const tl=R.filter(r=>r.at&&new Date(r.at).toDateString()===today).sort((a,b)=>b.at-a.at).slice(0,2);
+ return `<div class="lh"><div class="lt"><span class="av">${S.admin?"A":"M"}</span><div>Hi, ${S.admin?"Admin":"Member"}<small>${SITES.length} sites</small></div></div>
+ <div class="lg">${T.map(t=>`<div class="tile${t[0]?"":" d"}" data-a="tab" data-v="${t[4]}"><div class="ib" style="${t[0]?"background:"+t[0]:""}"><i class="ti ti-${t[1]}"></i></div>${t[3]!==""?`<span class="cnt">${t[3]}</span>`:""}<span class="tn">${t[2]}</span></div>`).join("")}</div>
+ <div class="lw">${tl.length?tl.map(r=>`<div><b>${h(r.locType)}-${h(r.locNumber)}</b> · ${h(r.site)} · ${tm(r.at)}</div>`).join(""):"No work recorded today."}</div></div>`}
 
 function listSites(){return SITES.filter(s=>s.toLowerCase().includes(S.q.toLowerCase())).map(siteCard).join("")||'<p class="inp">No site found.</p>'}
 function vSites(){return `<div class="bar" style="font-size:20px">💼 Sites</div><div class="inp"><input id="qs" placeholder="Search sites" value="${h(S.q)}"></div><div id="list">${listSites()}</div>`}
@@ -172,7 +186,7 @@ function render(){const a=$("#app");
  if(!S.user){a.innerHTML=`${banner()}<div class="login"><div id="le"></div><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><br><br><button class="w100" data-a="login">Sign in</button></div>`;return}
  if(S.denied){a.innerHTML=`<div class="login"><div class="err">This account does not have access. Ask the Admin to add your email.</div><button data-a="logout">Sign out</button></div>`;return}
  const v={home:vHome,sites:vSites,add:vAdd,records:vRecords,profile:vProfile}[S.tab]();
- a.innerHTML=`<main>${v}</main><nav>${[["home","Home","🏡"],["sites","Site","💼"],["add","Add","➕"],["records","Report","📃"],["profile","Profile","👤"]].map(([k,l,i])=>`<button class="${S.tab===k?"on":""}" data-a="tab" data-v="${k}">${l} ${i}</button>`).join("")}</nav>`}
+ a.innerHTML=`<main>${v}</main><nav>${[["home","Home","home"],["sites","Site","map-pin"],["add","Add","plus"],["records","Report","file-text"],["profile","Profile","user"]].map(([k,l,i])=>`<button class="${S.tab===k?"on":""}" data-a="tab" data-v="${k}"><i class="ti ti-${i}"></i><span>${l}</span></button>`).join("")}</nav>`}
 
 function addQuick(){const f=S.form,m=f.quick.match(/^\s*(.+?)\s+port\s*[:#-]?\s*(\d+)\s*$/i);
  if(!m){S.err='Quick add format: EDC-111 port 2';return}
